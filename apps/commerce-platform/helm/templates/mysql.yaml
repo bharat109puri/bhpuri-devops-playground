@@ -15,7 +15,7 @@ spec:
   template:
     metadata: {labels: {app: {{ .Chart.Name }}-mysql}}
     spec:
-      securityContext: {fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+      securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: mysql
           image: {{ .Values.mysql.image | quote }}

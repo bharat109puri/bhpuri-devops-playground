@@ -46,7 +46,9 @@ make argocd-password
 make argocd-ui
 ```
 
-Argo CD is available at `https://localhost:8081`. The applications sync from this repository’s `main` branch. Before pushing, you can deploy directly:
+Argo CD is available at `https://localhost:8081`. Bootstrap installs the local ingress, metrics server, and Argo Rollouts controllers and loads the local frontend and commerce images into Kind. The applications sync from this repository’s `main` branch. The API environments start from a published immutable image; promote later images through the release workflow. Canary analysis requires the monitoring stack described in `docs/observability.md`.
+
+Before pushing, you can deploy directly:
 
 ```sh
 helm upgrade --install demo-api apps/demo-api/helm --namespace demo-api --create-namespace

@@ -6,4 +6,4 @@
 4. A reviewer promotes the same reference to staging, where Argo Rollouts uses canary steps and the SLO alert/runbook pair supplies operational evidence.
 5. Production promotion is another reviewed values-only change. Abort a bad rollout with `kubectl argo rollouts abort demo-api -n demo-api-prod` and retain the image digest in the incident record.
 
-The checked-in values use `sha-REPLACE_*` placeholders so that an image cannot be mistaken for a real release. Replace them only through a reviewed promotion change.
+The checked-in environment values refer to a published immutable image so the local GitOps applications can start. Update those references through reviewed promotion changes. Canary analysis requires the monitoring stack described in `docs/observability.md` and representative traffic.

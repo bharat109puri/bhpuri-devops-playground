@@ -12,7 +12,7 @@ spec:
   template:
     metadata: {labels: {app: {{ .Chart.Name }}-redis}}
     spec:
-      securityContext: {runAsNonRoot: true, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+      securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, fsGroup: 999, seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: redis
           image: {{ .Values.redis.image | quote }}
