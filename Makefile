@@ -63,7 +63,18 @@ commerce-stack-deploy-local: ## Build and deploy MySQL, Redis, NATS, APIs, inges
 	kubectl -n commerce rollout status deployment/commerce-platform-frontend --timeout=180s
 
 commerce-stack-access: ## Forward commerce frontend to http://localhost:8083
-	kubectl -n commerce port-forward svc/commerce-platform-frontend 8083:80
+	@for pid in $$(lsof -tiTCP:8083 -sTCP:LISTEN 2>/dev/null | sort -u); do \
+		case "$$(ps -p "$$pid" -o args=)" in \
+			*"kubectl -n commerce port-forward svc/commerce-platform-frontend 8083:80"*) \
+				if curl --noproxy '*' --fail --silent --max-time 3 http://127.0.0.1:8083/healthz >/dev/null; then \
+					echo 'Commerce UI is already available at http://localhost:8083'; exit 0; \
+				fi ;; \
+		esac; \
+	done; \
+	if lsof -tiTCP:8083 -sTCP:LISTEN >/dev/null 2>&1; then \
+		echo 'Port 8083 is in use by another process; inspect it with lsof -nP -iTCP:8083 -sTCP:LISTEN' >&2; exit 1; \
+	fi; \
+	exec kubectl -n commerce port-forward svc/commerce-platform-frontend 8083:80
 
 observability-install: ## Install local Prometheus, Grafana, and Loki
 	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
