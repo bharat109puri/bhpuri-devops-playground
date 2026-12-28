@@ -1,9 +1,11 @@
 apiVersion: batch/v1
 kind: Job
-metadata: {name: {{ .Chart.Name }}-ingest}
+metadata:
+  name: {{ .Chart.Name }}-ingest
+  annotations:
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
 spec:
   backoffLimit: 6
-  ttlSecondsAfterFinished: 300
   template:
     spec:
       restartPolicy: OnFailure

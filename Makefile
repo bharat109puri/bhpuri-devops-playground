@@ -39,9 +39,9 @@ metrics-install: ## Install metrics-server for the local Kind autoscalers
 
 local-gitops-images: ## Build and load images used by the local GitOps applications
 	docker build --tag demo-frontend:local apps/demo-frontend
-	docker build --tag commerce-api:local apps/commerce-platform/api
+	docker build --tag commerce-api:local-v2 apps/commerce-platform/api
 	docker build --tag commerce-frontend:local apps/commerce-platform/frontend
-	kind load docker-image demo-frontend:local commerce-api:local commerce-frontend:local --name $(CLUSTER_NAME)
+	kind load docker-image demo-frontend:local commerce-api:local-v2 commerce-frontend:local --name $(CLUSTER_NAME)
 
 frontend-deploy-local: ## Build, load, and deploy the Node frontend to Kind
 	docker build --tag demo-frontend:local apps/demo-frontend
@@ -54,9 +54,9 @@ frontend-access: ## Forward the frontend to http://localhost:8082
 	kubectl -n playground port-forward svc/demo-frontend 8082:80
 
 commerce-stack-deploy-local: ## Build and deploy MySQL, Redis, NATS, APIs, ingest, and frontend
-	docker build --tag commerce-api:local apps/commerce-platform/api
+	docker build --tag commerce-api:local-v2 apps/commerce-platform/api
 	docker build --tag commerce-frontend:local apps/commerce-platform/frontend
-	kind load docker-image commerce-api:local commerce-frontend:local --name $(CLUSTER_NAME)
+	kind load docker-image commerce-api:local-v2 commerce-frontend:local --name $(CLUSTER_NAME)
 	helm upgrade --install commerce-platform apps/commerce-platform/helm --namespace commerce --create-namespace
 	kubectl -n commerce rollout status statefulset/commerce-platform-mysql --timeout=240s
 	kubectl -n commerce rollout status deployment/catalog-api --timeout=180s
@@ -104,7 +104,7 @@ render: ## Render GitOps manifests locally
 build-images: ## Build all local application images
 	docker build --tag demo-api:local apps/demo-api
 	docker build --tag demo-frontend:local apps/demo-frontend
-	docker build --tag commerce-api:local apps/commerce-platform/api
+	docker build --tag commerce-api:local-v2 apps/commerce-platform/api
 	docker build --tag commerce-frontend:local apps/commerce-platform/frontend
 	docker build --tag demo-node:local apps/demo-node
 	docker build --tag demo-go:local apps/demo-go
