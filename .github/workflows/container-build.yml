@@ -39,7 +39,8 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: false
+          pull: true
           load: false
           platforms: linux/amd64
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=validation-${{ matrix.name }}
+          cache-to: type=gha,scope=validation-${{ matrix.name }},mode=max

@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1.7
 FROM php:8.3-cli-alpine
+RUN apk upgrade --no-cache
 RUN addgroup -S app && adduser -S -G app -u 10001 app
 WORKDIR /app
 COPY --chown=app:app public ./public

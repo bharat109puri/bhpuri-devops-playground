@@ -6,6 +6,7 @@ COPY src ./src
 RUN mvn --batch-mode -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
+RUN apk upgrade --no-cache
 RUN addgroup -S app && adduser -S -G app -u 10001 app
 WORKDIR /app
 COPY --from=build /src/target/demo-spring-0.1.0.jar app.jar
