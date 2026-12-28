@@ -48,6 +48,24 @@ make argocd-ui
 
 Argo CD is available at `https://localhost:8081`. Bootstrap installs the local ingress, metrics server, and Argo Rollouts controllers and loads the local frontend and commerce images into Kind. The applications sync from this repository’s `main` branch. The API environments start from a published immutable image; promote later images through the release workflow. Canary analysis requires the monitoring stack described in `docs/observability.md`.
 
+To pause Argo CD in the default single-replica local installation without stopping the applications it manages:
+
+```sh
+kubectl -n argocd scale deployment --all --replicas=0
+kubectl -n argocd scale statefulset argocd-application-controller --replicas=0
+```
+
+Stop any `make argocd-ui` port forward with `Ctrl+C`. While Argo CD is stopped, Git changes and drift are not reconciled. To restart its default local components and reopen the UI:
+
+```sh
+kubectl -n argocd scale deployment --all --replicas=1
+kubectl -n argocd scale statefulset argocd-application-controller --replicas=1
+kubectl -n argocd rollout status deployment/argocd-server --timeout=120s
+make argocd-ui
+```
+
+These scale commands assume the default one-replica lab setup; restore your configured replica counts instead if you customized them.
+
 Before pushing, you can deploy directly:
 
 ```sh
@@ -81,7 +99,7 @@ make ingress-install
 curl --fail --resolve frontend.local:8080:127.0.0.1 http://frontend.local:8080/
 ```
 
-The Argo CD application is configured for the Kind-local `demo-frontend:local` image, so it reconciles after `make frontend-deploy-local` has loaded that image. Add `127.0.0.1 frontend.local` to your local hosts file, then browse to `http://frontend.local:8080`. For registry delivery, replace the four image parameters in `argocd/applications/demo-frontend.yaml` with the published immutable GHCR tag.
+The Argo CD application is configured for the Kind-local `demo-frontend:local` image, so it reconciles after `make frontend-deploy-local` has loaded that image. Add `127.0.0.1 frontend.local` to your local hosts file, then browse to `http://frontend.local:8080`. For registry delivery, update the image repository, tag, and pull policy parameters in `argocd/applications/demo-frontend.yaml`.
 
 Use `make down` to remove the cluster.
 
@@ -90,7 +108,7 @@ Use `make down` to remove the cluster.
 ```sh
 make lint          # Helm lint + rendering
 make render        # render the Kustomize development overlay
-make build-images  # build all three application images
+make build-images  # build the application images
 make test-gha      # execute compatible workflows locally with act
 make observability-install
 ```
@@ -105,7 +123,7 @@ The CI runner has a full Docker environment, whereas some hosted/sandboxed termi
 
 ## Applications
 
-Every service listens on port `8080` and exposes `GET /healthz`.
+The web application examples generally listen on port `8080` and expose `GET /healthz`. The MCP tool server uses port `8000`.
 
 | Service | Stack | Container approach |
 | --- | --- | --- |
@@ -140,7 +158,7 @@ policies/       policy-as-code examples (safe to extend)
 
 Pull requests validate application syntax, Helm templates, and rendered Kubernetes schemas. Security automation scans configuration and git history for high-severity issues and leaked credentials. Merges to `main` publish multi-architecture images to GHCR, attach an SPDX SBOM artifact, and cache BuildKit layers.
 
-The release lab promotes an immutable image reference through development, staging, and production value files. Staging and production render an Argo Rollout canary. The E2E workflow builds the image, loads it into a disposable Kind cluster, installs the Rollouts controller, deploys the canary, and verifies `/healthz`.
+The release lab promotes an immutable image reference through development, staging, and production value files. Staging and production render an Argo Rollout canary. The E2E workflow builds and loads the image into a disposable Kind cluster, installs the Rollouts controller, validates the canary manifests against its CRDs, and deploys a standard Deployment to verify `/healthz`.
 
 The chart uses non-root execution, dropped Linux capabilities, a read-only root filesystem, runtime-default seccomp, resource bounds, probes, a NetworkPolicy, HPA, and PDB. These are pragmatic baseline controls, not a claim that the lab is production-certified.
 

@@ -12,23 +12,24 @@ A local, Kubernetes-hosted reference stack for demonstrating application deliver
 ## Deploy locally
 
 ```sh
-cd /Users/bpuri/Documents/devops/projects/practice/bhpuri-devops-playground
+cd /path/to/bhpuri-devops-playground
 make up
 make ingress-install
 make commerce-stack-deploy-local
 make commerce-stack-access
 ```
 
-Open [http://localhost:8083](http://localhost:8083). Keep the access command running. In another terminal, use the service endpoints:
+Open [http://localhost:8083](http://localhost:8083) and click **Load product catalog**. Keep the access command running if it started a new port forward. If an existing forward is already serving the UI, the command reports that it is available and exits. In another terminal, use the service endpoints:
 
 ```sh
 curl --fail http://localhost:8083/healthz
+curl --fail http://localhost:8083/api/products
 kubectl -n commerce port-forward svc/catalog-api 8084:80
 curl --fail http://localhost:8084/products
 curl --fail -X POST http://localhost:8084/orders -H 'content-type: application/json' -d '{"sku":"sku-coffee","quantity":2}'
 ```
 
-The ingress route sends `/` to the frontend and `/api` to `catalog-api`:
+The frontend forwards `/api` to `catalog-api` for port-forwarded access. The ingress also routes `/api` directly to `catalog-api`:
 
 ```sh
 curl --resolve commerce.local:8080:127.0.0.1 http://commerce.local:8080/api/products
