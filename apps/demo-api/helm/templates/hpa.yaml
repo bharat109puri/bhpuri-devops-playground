@@ -4,7 +4,7 @@ kind: HorizontalPodAutoscaler
 metadata: {name: {{ .Chart.Name }}}
 spec:
   scaleTargetRef:
-    apiVersion: {{ ternary "argoproj.io" "apps/v1" .Values.rollout.enabled }}
+    apiVersion: {{ ternary "argoproj.io/v1alpha1" "apps/v1" .Values.rollout.enabled }}
     kind: {{ ternary "Rollout" "Deployment" .Values.rollout.enabled }}
     name: {{ .Chart.Name }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}

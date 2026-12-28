@@ -27,7 +27,7 @@ jobs:
       - name: Validate canary manifest against the installed CRD
         run: |
           kubectl create namespace demo-api
-          helm template demo-api apps/demo-api/helm --set rollout.enabled=true --set autoscaling.enabled=false > /tmp/canary.yaml
+          helm template demo-api apps/demo-api/helm --set rollout.enabled=true --set autoscaling.enabled=true > /tmp/canary.yaml
           kubectl -n demo-api apply --dry-run=server -f /tmp/canary.yaml
       - name: Deploy and verify deterministic workload
         run: |
