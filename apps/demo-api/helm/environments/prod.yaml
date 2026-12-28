@@ -1,5 +1,5 @@
 image:
-  tag: sha-REPLACE_WITH_APPROVED_COMMIT
+  tag: sha-343f19ec7ec4873d5dd86c0cf4d92c19c72c51c8
 rollout:
   enabled: true
   analysis: {enabled: true, successRateThreshold: 0.99}

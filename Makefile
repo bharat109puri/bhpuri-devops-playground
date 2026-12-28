@@ -2,20 +2,20 @@ CLUSTER_NAME := bhpuri-lab
 KIND_CONTEXT := kind-$(CLUSTER_NAME)
 
 .DEFAULT_GOAL := help
-.PHONY: help up down argocd-install argocd-password argocd-ui bootstrap ingress-install frontend-deploy-local frontend-access commerce-stack-deploy-local commerce-stack-access observability-install platform-operators-install platform-config-apply test-gha verify lint render build-images compose-up compose-down
+.PHONY: help up down argocd-install argocd-password argocd-ui bootstrap ingress-install rollouts-install metrics-install local-gitops-images frontend-deploy-local frontend-access commerce-stack-deploy-local commerce-stack-access observability-install platform-operators-install platform-config-apply test-gha verify lint render build-images compose-up compose-down
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*##"}; /^[a-zA-Z_-]+:.*##/ {printf "\\033[36m%-18s\\033[0m %s\\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 up: ## Create the local multi-node Kubernetes cluster
-	kind create cluster --config cluster/kind-config.yaml
+	@kind get clusters | grep -Fxq '$(CLUSTER_NAME)' || kind create cluster --config cluster/kind-config.yaml
 	kubectl cluster-info --context $(KIND_CONTEXT)
 
 argocd-install: ## Install Argo CD with Helm
 	helm repo add argo https://argoproj.github.io/argo-helm --force-update
 	helm upgrade --install argocd argo/argo-cd --namespace argocd --create-namespace --set server.service.type=ClusterIP --wait --timeout 10m
 
-bootstrap: up argocd-install ## Create cluster, install Argo CD, and apply root application
+bootstrap: up argocd-install rollouts-install metrics-install ingress-install local-gitops-images ## Prepare the cluster and apply the GitOps applications
 	kubectl apply -f argocd/projects/playground.yaml
 	kubectl apply -f argocd/root-app.yaml
 
@@ -28,6 +28,20 @@ argocd-ui: ## Forward Argo CD UI to https://localhost:8081
 ingress-install: ## Install ingress-nginx for Kind host ports 8080 and 8443
 	kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.12.0/deploy/static/provider/kind/deploy.yaml
 	kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=180s
+
+rollouts-install: ## Install the Argo Rollouts controller and CRDs
+	helm repo add argo https://argoproj.github.io/argo-helm --force-update
+	helm upgrade --install argo-rollouts argo/argo-rollouts --version 2.44.2 --namespace argo-rollouts --create-namespace --wait --timeout 5m
+
+metrics-install: ## Install metrics-server for the local Kind autoscalers
+	helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/ --force-update
+	helm upgrade --install metrics-server metrics-server/metrics-server --version 3.14.0 --namespace kube-system --set 'args[0]=--kubelet-insecure-tls' --wait --timeout 5m
+
+local-gitops-images: ## Build and load images used by the local GitOps applications
+	docker build --tag demo-frontend:local apps/demo-frontend
+	docker build --tag commerce-api:local apps/commerce-platform/api
+	docker build --tag commerce-frontend:local apps/commerce-platform/frontend
+	kind load docker-image demo-frontend:local commerce-api:local commerce-frontend:local --name $(CLUSTER_NAME)
 
 frontend-deploy-local: ## Build, load, and deploy the Node frontend to Kind
 	docker build --tag demo-frontend:local apps/demo-frontend
