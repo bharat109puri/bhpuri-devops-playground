@@ -1,6 +1,6 @@
 images:
   api: {repository: commerce-api, tag: local-v2, pullPolicy: Never}
-  frontend: {repository: commerce-frontend, tag: local, pullPolicy: Never}
+  frontend: {repository: commerce-frontend, tag: local-v2, pullPolicy: Never}
 mysql: {image: mysql:8.4, storage: 1Gi}
 redis: {image: redis:7.4-alpine}
 nats: {image: nats:2.10-alpine}
